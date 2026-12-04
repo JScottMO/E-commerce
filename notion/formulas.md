@@ -11,11 +11,11 @@ Opens the label page for the product. Replace `YOUR-SITE-URL` with the GitHub Pa
 ```
 link("🖨️ Print Label",
   "https://YOUR-SITE-URL/?sku=PROD-" + format(prop("SKU")) + "&name=" +
-  replaceAll(replaceAll(replaceAll(replaceAll(replaceAll(
-    prop("Product Name"), "%", "%25"), "&", "%26"), "#", "%23"), "\+", "%2B"), "\"", "%22"))
+  replaceAll(replaceAll(replaceAll(replaceAll(replaceAll(replaceAll(
+    prop("Product Name"), "%", "%25"), " ", "%20"), "&", "%26"), "#", "%23"), "\+", "%2B"), "\"", "%22"))
 ```
 
-The `replaceAll` calls encode characters that would otherwise break the link (`%`, `&`, `#`, `+`, `"`).
+The `replaceAll` calls encode characters that would otherwise break the link (`%`, spaces, `&`, `#`, `+`, `"`). Without the space one, the name can be cut off at its first space.
 
 Optional: add `+ "&size=30336"` before the closing parenthesis of `link(...)` to force a label size. Otherwise the page uses the last size picked on that computer (default 30252).
 

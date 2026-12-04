@@ -26,9 +26,9 @@
     display: flex; flex-direction: column; justify-content: space-between; align-items: center;
     overflow: hidden; text-align: center;
   }
-  .name { font-weight: 700; line-height: 1.1; width: 100%; overflow: hidden; }
-  .sku { font-family: "SF Mono", Menlo, Consolas, monospace; font-weight: 600; }
-  .barcode { width: 100%; display: flex; justify-content: center; }
+  .name { font-weight: 700; line-height: 1.15; width: 100%; flex: none; overflow-wrap: anywhere; text-wrap: balance; }
+  .sku { flex: none; line-height: 1.15; font-family: "SF Mono", Menlo, Consolas, monospace; font-weight: 600; }
+  .barcode { width: 100%; flex: none; display: flex; justify-content: center; }
   .barcode svg { max-width: 100%; height: auto; }
   .error { padding: 40px; font-size: 16px; color: #a00; }
 
@@ -105,23 +105,25 @@
     skuEl.textContent = "SKU " + sku;
     skuEl.style.fontSize = (s.h * 9) + "pt";
 
-    // Barcode fills the middle of the label
+    // Shrink the product name until all of it fits in the top third of the label
+    let size = s.h * 14;
+    nameEl.style.fontSize = size + "pt";
+    const maxH = s.h * 96 * 0.34; // about a third of the label height
+    while (nameEl.offsetHeight > maxH && size > 5) {
+      size -= 0.5;
+      nameEl.style.fontSize = size + "pt";
+    }
+
+    // The barcode gets the height that's left, so it never covers the name
+    const gaps = 8; // px, split above and below the barcode
+    const room = (s.h - 2 * PAD) * 96 - nameEl.offsetHeight - skuEl.offsetHeight - gaps;
     JsBarcode("#barcode", sku, {
       format: "CODE128",
       displayValue: false,
       margin: 0,
       width: 2,
-      height: Math.round(s.h * 38)
+      height: Math.max(16, Math.floor(Math.min(s.h * 38, room)))
     });
-
-    // Shrink the product name until it fits in two lines
-    let size = s.h * 14;
-    nameEl.style.fontSize = size + "pt";
-    const maxH = s.h * 96 * 0.34; // about a third of the label height
-    while (nameEl.scrollHeight > maxH && size > 6) {
-      size -= 0.5;
-      nameEl.style.fontSize = size + "pt";
-    }
   }
 
   if (!sku) {
