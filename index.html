@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Product Label</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<style id="page-size"></style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; background: #e9e9e9; }
+
+  /* On-screen controls (never printed) */
+  .toolbar {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    padding: 12px 16px; background: #fff; border-bottom: 1px solid #ccc; font-size: 14px;
+  }
+  .toolbar select, .toolbar button { font-size: 14px; padding: 6px 10px; }
+  .toolbar button { background: #111; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+  .hint { color: #666; font-size: 12px; }
+  .stage { padding: 32px; display: flex; justify-content: center; }
+
+  /* The label itself */
+  .label {
+    background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    overflow: hidden; text-align: center;
+  }
+  .name { font-weight: 700; line-height: 1.1; width: 100%; overflow: hidden; }
+  .sku { font-family: "SF Mono", Menlo, Consolas, monospace; font-weight: 600; }
+  .barcode { width: 100%; display: flex; justify-content: center; }
+  .barcode svg { max-width: 100%; height: auto; }
+  .error { padding: 40px; font-size: 16px; color: #a00; }
+
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none; }
+    .stage { padding: 0; }
+    .label { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <label>Label size:
+    <select id="size">
+      <option value="30252">30252 Address — 3½" × 1⅛"</option>
+      <option value="30336">30336 Small Multipurpose — 2⅛" × 1"</option>
+      <option value="30334">30334 Medium Multipurpose — 2¼" × 1¼"</option>
+      <option value="30321">30321 Large Address — 3½" × 1.4"</option>
+      <option value="30256">30256 Shipping — 4" × 2⅛"</option>
+    </select>
+  </label>
+  <button id="print">Print label</button>
+  <span class="hint">In the print dialog, choose your DYMO, the matching label paper size, and set margins to None.</span>
+</div>
+
+<div class="stage">
+  <div class="label" id="label">
+    <div class="name" id="name"></div>
+    <div class="barcode"><svg id="barcode"></svg></div>
+    <div class="sku" id="sku"></div>
+  </div>
+</div>
+
+<script>
+  // Label sizes in inches (width x height, landscape)
+  const SIZES = {
+    "30252": { w: 3.5,   h: 1.125 },
+    "30336": { w: 2.125, h: 1.0   },
+    "30334": { w: 2.25,  h: 1.25  },
+    "30321": { w: 3.5,   h: 1.4   },
+    "30256": { w: 4.0,   h: 2.125 }
+  };
+  const PAD = 0.08; // inner margin in inches, keeps text off the label edge
+
+  const params = new URLSearchParams(location.search);
+  const name = (params.get("name") || "").trim();
+  const sku  = (params.get("sku")  || "").trim();
+  const autoPrint = params.get("print") !== "0";
+  const sizeSel = document.getElementById("size");
+
+  // Remember the last size used on this computer
+  let saved = null;
+  try { saved = localStorage.getItem("labelSize"); } catch (e) {}
+  sizeSel.value = params.get("size") || saved || "30252";
+
+  function render() {
+    const s = SIZES[sizeSel.value] || SIZES["30252"];
+    try { localStorage.setItem("labelSize", sizeSel.value); } catch (e) {}
+
+    document.getElementById("page-size").textContent =
+      `@page { size: ${s.w}in ${s.h}in; margin: 0; }`;
+
+    const label = document.getElementById("label");
+    label.style.width = s.w + "in";
+    label.style.height = s.h + "in";
+    label.style.padding = PAD + "in";
+
+    // Font sizes scale with label height
+    const nameEl = document.getElementById("name");
+    const skuEl = document.getElementById("sku");
+    nameEl.textContent = name;
+    skuEl.textContent = "SKU " + sku;
+    skuEl.style.fontSize = (s.h * 9) + "pt";
+
+    // Barcode fills the middle of the label
+    JsBarcode("#barcode", sku, {
+      format: "CODE128",
+      displayValue: false,
+      margin: 0,
+      width: 2,
+      height: Math.round(s.h * 38)
+    });
+
+    // Shrink the product name until it fits in two lines
+    let size = s.h * 14;
+    nameEl.style.fontSize = size + "pt";
+    const maxH = s.h * 96 * 0.34; // about a third of the label height
+    while (nameEl.scrollHeight > maxH && size > 6) {
+      size -= 0.5;
+      nameEl.style.fontSize = size + "pt";
+    }
+  }
+
+  if (!sku) {
+    document.querySelector(".stage").innerHTML =
+      '<div class="error">No SKU was given. Open this page from the "Print Label" link in your Products database.</div>';
+  } else {
+    render();
+    sizeSel.addEventListener("change", render);
+    document.getElementById("print").addEventListener("click", () => window.print());
+    if (autoPrint) setTimeout(() => window.print(), 400);
+  }
+</script>
+</body>
+</html>
